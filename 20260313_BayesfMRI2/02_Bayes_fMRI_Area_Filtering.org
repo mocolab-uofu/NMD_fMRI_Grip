@@ -63,6 +63,105 @@ group voxel mask and ordered labels to the first input's activation object
 before restoring its 2 mm spatial transform. Export records are stored in
 =analysis_records/exports-job-JOBID/=.
 
+* Destrieux annotation of cortical clusters
+
+[[file:scripts/07_group_level_atlas_annotation.R][Script 07]] reads the original three group models and two tables. The check
+job covers area 20, CTR > DEP (67 clusters). Inspect its four-view atlas,
+boundaries and activation overlay before launching the full job. The full
+job checks the reviewed outputs, code revision and inputs, then annotates
+all 998 signed components using their original keys and order.
+
+** Atlas provenance and registration
+
+Use the shared =analysis_records/atlas_annotation/source/sources.csv= for
+pinned URLs, licensing references and file SHA-256 values. The MICA
+Conte69 GIFTIs at =4227ee660f216387df4310088dde026d1278dd8e= contained a
+single unnamed label key, floating-point data and individual volume-to-surface
+provenance. They are retained for source review only.
+
+Extract =fsaverage/label/{lh,rh}.aparc.a2009s.annot= from the
+[[https://github.com/mne-tools/mne-data/releases/download/fsaverage-1.1/fsaverage-root.zip][MNE fsaverage 1.1 root archive]] (MD5 =edad902f15196bdd0c98521e657f41b6=,
+SHA-256 =17b579e5102c75ce1b8b6a1194abdee9ee75aea5bcac33ad77acf3d77b232c16=).
+Decode each FreeSurfer color table by RGB and retain IDs 0 (Unknown)
+and 42 (Medial_wall) as unlabeled. English region names follow
+[[https://doi.org/10.1016/j.neuroimage.2010.06.010][Destrieux et al. (2010)]]. The anatomical label describes the group template.
+
+Use Workbench =-label-resample ADAP_BARY_AREA= twice. First map the
+163,842-vertex fsaverage annotation onto the 32,492-vertex fsLR mesh
+with HCP's standard fsaverage and fsLR-deformed-to-fsaverage spheres
+and matching mean midthickness vertex areas (HCPpipelines
+=ec7295569797d08deae36df1821bb07e40c65cea=). Then use the study's
+32k and 10k spheres with the paired S1200 midthickness surfaces.
+The latter mapping follows =ciftiTools= 0.19.0 sphere generation
+(Workbench =-surface-create-sphere= at 32492 and 10000, right hemisphere
+via =-surface-flip-lr=). Check connectivity, reconstruct both study surfaces
+by barycentric resampling, and compare ordered inflated coordinates and
+faces with the saved model reference mesh. The exact historical first-level
+package version was not recorded in the supplied script.
+
+** Reproduction on Hazel
+
+Prepare the source directory from the manifest, keeping original filenames.
+Transfer a Git archive of both scripts to a fresh fixed checkout as =code.tar=,
+extract it there and verify its embedded commit with =git get-tar-commit-id=.
+From that directory, submit the [[file:scripts/07_group_level_atlas_annotation.slurm][paired Slurm script]] in two phases.
+
+#+begin_src bash
+sbatch 20260313_BayesfMRI2/scripts/07_group_level_atlas_annotation.slurm "$PWD" check
+# After inspecting the check job, pass its numeric job ID.
+sbatch 20260313_BayesfMRI2/scripts/07_group_level_atlas_annotation.slurm "$PWD" full "$check_job"
+#+end_src
+
+The job directories under =analysis_records/atlas_annotation/= hold staged
+products and records. Verify Slurm accounting, SHA-256 checksums and the
+saved CSVs before promoting the reviewed atlas to =results/destrieux_10k.rds=,
+the two new CSVs to =tables/= and the three QC images, label lookup,
+manifest and validation report to the atlas record directory.
+
+** Table interpretation
+
+=cluster_summary_destrieux.csv= retains all eight original fields. The
+=anatomical_regions= column lists named regions with strictly more than
+10% of the entire cluster area, in descending order, rounded to one
+decimal after selection. =cluster_overlap_destrieux.csv= retains every
+overlap, including unlabeled vertices. Weights come from the model
+reference mesh in squared model-coordinate units. Unlabeled area stays
+in the denominator. A fully unlabeled cluster reads =Unlabeled=, and
+a partially or fully labeled cluster with no qualifying name reads
+=No region >10%=.
+
+The descriptive =mean_beta= uses the same area weights. =peak_beta= is
+the signed contrast estimate at the largest absolute estimate, breaking
+ties by smallest full-mesh vertex index. =peak_region= reports its label
+independently of the overlap threshold. Match rows by area limit, contrast,
+hemisphere and cluster together. IDs do not track components across limits.
+
+** Completed annotation and manuscript wording
+
+Hazel jobs 2349068 and 2349113 at =fdd0e00= completed on 2026-12-05.
+Both hemispheres retained 74 named areas. Reconstructed midthickness and
+inflated coordinates matched the shared 10k surfaces exactly. The original
+three models and two tables matched their published checksums. The 998
+summary rows and 2,897 overlap rows were independently checked against
+the original models. Nine records had no parcel above 10% and ten had
+unlabeled peaks, all in right hemisphere average contrasts. Eight qualifying
+overlaps round to 10.0%. See =analysis_records/atlas_annotation/annotation_checks.txt=.
+
+Suggested manuscript text:
+
+#+begin_quote
+We mapped the FreeSurfer fsaverage Destrieux atlas (Destrieux et al., 2010)
+to fsLR 32k using HCP registration spheres and then to the study mesh
+(10,242 vertices per hemisphere) using Connectome Workbench 2.0.1
+area-adaptive label resampling. For each signed cortical cluster, we
+calculated the fraction of total model surface area in each parcel using
+the vertex weights from the original analysis. We reported regions covering
+more than 10% of the cluster in descending order of coverage, retaining
+unlabeled vertices in the denominator. We also reported the area-weighted
+mean contrast estimate, the signed estimate of greatest absolute magnitude,
+and the atlas label at that peak.
+#+end_quote
+
 * Analysis paths and runtime
 
 Local editing directory:
