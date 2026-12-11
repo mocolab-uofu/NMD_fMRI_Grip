@@ -26,11 +26,15 @@ contrasts and cortical area thresholds of 20, 30, and 40.
 
 | Directory | Contents |
 |-----------+----------|
-| [[file:20261025_BayesfMRI_AreaFiltering/plots/][plots/]] | 95 main PNGs, 30 legends, and figure_manifest.csv |
+| [[file:20261025_BayesfMRI_AreaFiltering/plots/][plots/]] | 95 original result figures with 30 legends and figure_manifest.csv, three atlas QC figures, and 15 Destrieux overlays |
 | [[file:20261025_BayesfMRI_AreaFiltering/tables/][tables/]] | area_summary.csv (30 rows) and cluster_summary.csv (998 rows) |
 | [[file:20261025_BayesfMRI_AreaFiltering/results/][results/]] | bglm2_area_20.rds, bglm2_area_30.rds, and bglm2_area_40.rds |
 | [[file:20261025_BayesfMRI_AreaFiltering/exports/surface/][exports/surface/]] | 40 interactive HTML maps of unmasked and area-masked effects on inflated and very inflated surfaces |
 | [[file:20261025_BayesfMRI_AreaFiltering/exports/volume/][exports/volume/]] | 10 subcortical NIfTI files, one coefficient map and one activation mask per contrast |
+
+Each [[file:20261025_BayesfMRI_AreaFiltering/plots/surface/][surface/area_<limit>/<contrast>/]] directory contains =inflated_destrieux_overlay.png=.
+Orange marks the active cortex for that contrast and threshold. Thin lines show Destrieux parcel boundaries.
+For the average contrasts, orange includes both positive and negative active regions.
 
 Download an HTML file and open it in a browser to rotate the cortical surface.
 For subcortical inspection, open the coefficient and activation files for the
