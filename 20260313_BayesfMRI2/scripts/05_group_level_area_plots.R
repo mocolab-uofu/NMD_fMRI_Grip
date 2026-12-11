@@ -133,7 +133,10 @@ for (cc in seq_along(contrast_names)) {
 # Record every main figure and any separate legends after checking PNG readability
 figure_manifest <- do.call(rbind, figures)
 stopifnot(nrow(figure_manifest) == 95L, !anyDuplicated(figure_manifest$path))
-extra_png <- setdiff(list.files(plot_path, pattern = "\\.png$", recursive = TRUE, full.names = TRUE), figure_manifest$path)
+# Atlas overlays share these directories. Only register legends paired with this run's activation maps.
+legend_maps <- figure_manifest$path[figure_manifest$kind == "surface" & figure_manifest$stat == "activations"]
+extra_png <- sub("\\.png$", "_legend.png", legend_maps)
+extra_png <- sort(extra_png[file.exists(extra_png)])
 if (length(extra_png)) {
   figure_manifest <- rbind(figure_manifest, data.frame(path = extra_png, kind = "legend", contrast = NA_character_,
     template = NA_character_, area_limit = NA_real_, stat = "legend", area_filtered = NA))
